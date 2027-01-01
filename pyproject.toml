@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frb-hough"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "Generalized Frequency Hough searches for fast radio bursts"
 readme = "README.md"
 requires-python = ">=3.10"
