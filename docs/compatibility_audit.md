@@ -65,22 +65,3 @@ and packaged version 0.2.5.
    provenance, handle masked/NaN pixels and channel-dependent variance, add
    realistic filterbank I/O fixtures. Do not publish a PyPI release until
    these priorities have been assessed and the license chosen by the owner.
-
-## Reproducible initial synthetic benchmark
-
-`python tutorials/compare_statistics.py --trials 100 --seed 12345`, tested
-with the published pyhough 0.2.5, 48 channels, 4 ms sampling, 6 ms Gaussian
-pulse standard deviation, DM 300 and separate map-max thresholds trained on
-100 noise realizations at nominal 5% FAP. In an independent sample:
-
-| Pulse amplitude / noise pixel sigma | Peaks | Intensity |
-| --- | ---: | ---: |
-| 0 (noise-only exceedances) | 5/100 | 1/100 |
-| 0.5 | 10/100 | 63/100 |
-| 1 | 92/100 | 100/100 |
-| 2 | 100/100 | 100/100 |
-
-Map-maximum CR thresholds were 5.039 and 4.591 respectively. Actual FAPs
-are uncertain and differ in this small sample, despite the same nominal
-calibration target. These results are not sensitivity estimates for real
-FRBs. Repeat with more calibration trials and real off-burst data.

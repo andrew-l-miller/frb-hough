@@ -120,15 +120,7 @@ mode). The coincidence rule tests either R1 ±0.5 ms or paper ±43.2 ms
 (half the precision of a 6-decimal MJD), plus a 3-bin radius in x,k.
 These are configurable matching conventions, not measured timing errors.
 
-## Compare statistics
-
-```bash
-python tutorials/compare_statistics.py --trials 100 --seed 12345
-```
-
-This toy benchmark uses independent Gaussian intensity pixels and calibrates
-a separate noise-map-maximum threshold for each statistic. Count valid
-recoveries at the same nominal map-wide false-alarm probability.
+## Detection statistics
 
 **Peak counting:** empirical per-time peak occupancy, independent Bernoulli
 variance approximation. **Full intensity:** sum standardized intensities,
