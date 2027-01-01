@@ -1,57 +1,101 @@
-# FRB 121102: BinaryGFH batch analysis
+# frb-hough
 
-This is a readable, batch-ready refactoring of **`pyhough_FRB_BinaryGFHv2(4).ipynb`** and the **updated `frb_utils(1).py`**.
+Search for fast radio bursts (FRBs) in dynamic spectra using the Generalized
+Frequency Hough transform (GFH), with numerical accumulation provided by
+[pyhough](https://github.com/andrew-l-miller/pyhough).
 
-The existing numerical routines in `pyhough` are used directly, including **`cand_sel.select_cands_auto`**. There is no copied candidate-selection implementation.
+This project contains a targeted recovery pipeline for the published FRB 121102
+bursts, plus an array-level search that does not require catalogued burst
+parameters. It is research software; real-data validation of the updated
+statistics and grid is still required.
 
-## Files
+## Install
 
-- `frb_utils.py`: the **user-supplied** updated helper module, unchanged.
-- `frb_pipeline.py`: commented, numbered analysis stages; `Config` and `analyze_frb`.
-- `run_all_frbs.py`: build burst-to-paper associations and run the batch.
-- `paper_table2.csv`: 32 MJD/DM entries from Rajwade et al. (2020), Table 2. **Verify catalogue values and associations before scientific use.**
-
-## Analysis stages
-
-1. Read filterbank and original frequency channels.
-2. Crop the requested frequency band and a window around the R1 pulse locator.
-3. Choose chirp-limited/native/manual frequency resolution and rebin.
-4. Define a burst-specific epoch at the *published* dispersion track's crossing of the analysis-band midpoint.
-5. Normalize the dynamic spectrum and make the `pyhough.pm` peakmap.
-6. Construct the nonuniform `k` grid and run `LongT_GENERALIZED_fasthough_nonuni`.
-7. Calculate empirical noise expectations with `gfh.FAST_vary_p0_hfdf_compute_mu_sigma_nonuni_grids` and form CR.
-8. Convert the paper's 1712 MHz MJD/DM to the expected `(x0,k)` at the same epoch.
-9. Run `cand_sel.select_cands_auto` with a **1%-of-map candidate budget** (strip-wise selection; not a global top-1% percentile cut).
-10. Compute candidate-local `(x0,k)` bin distances; select **maximum CR within 3 bins**. If none is coincident, report `found=False`.
-11. Save recovered DM, arrival time at 1712 MHz, CR, `(x0,k)` bin offsets, and separately `(tref,DM)` local-bin offsets.
-
-## Time and frequency conventions
-
-- `R1_filelist.txt`: approximate **pulse-start locator** at the highest *original* filterbank channel; used for cropping and burst association, **not** as the fitted paper arrival time.
-- Paper arrival MJD: topocentric at **1712 MHz**; use with the individual paper DM to compute the expected Hough parameters.
-- The epoch is computed separately for each burst and used consistently in the Hough transform and the parameter conversion.
-- The reported `(tref,DM)` bin distances are **separate diagnostics**, not a new combined coincidence metric.
-
-**Methodological note:** The epoch is chosen using the published track. This is suitable for targeted recovery/validation, but it is not a fully blind search. For a blind analysis, choose an epoch independent of the paper's burst parameters.
-
-## Run
-
-Use the same environment as your working notebook (`pyhough`, `blimpy`, `numpy`, `scipy`, `pandas`, `numba`). Put `R1_filelist.txt` in the data directory and `.fil` files under `filterbanks/`.
+Clone the repository and install it in your Python environment (Python 3.10+):
 
 ```bash
-python run_all_frbs.py --data-dir /path/to/frb121102_lovell --catalogue-only
-python run_all_frbs.py --data-dir /path/to/frb121102_lovell --limit 1
-python run_all_frbs.py --data-dir /path/to/frb121102_lovell
+git clone https://github.com/andrew-l-miller/frb-hough.git
+cd frb-hough
+python -m pip install -e '.[filterbank,test]'
 ```
 
-The batch creates `results/frb_catalogue.csv` and `results/frb_results.csv`, writing the latter after each burst and recording per-burst exceptions.
+Use `.[filterbank]` for SIGPROC .fil/HDF5 reading with blimpy, or omit the
+extras for an array-based search. The package depends on pyhough>=0.2.5.
+PyPI publication of frb-hough is not yet assumed.
 
-To adjust settings, edit `Config` in `frb_pipeline.py`. Defaults: `DM_MIN=100`, `DM_MAX=1000`, threshold `1.5`, chirp-limited frequency rebinning, no additional time rebinning, and an analysis window from **0.1 s before to 2 s after** the R1 pulse locator. **The cropped window is a deliberate batch default and differs from the notebook's full-file time selection.**
+## How the search works
 
-## Single-burst diagnostics in Python
+For cold-plasma dispersion, the arrival time at frequency f is
+
+`t(f) = t_ref + K_DM DM (f^-2 - f_ref^-2)`,
+
+with K_DM = 4.148808e15 s Hz² per pc cm^-3. Set x = f^-2 and
+k = 1/(2 K_DM DM). Then x(t) = x0 + 2 k (t - t_epoch).
+GFH accumulates along these straight tracks using a nonuniform x grid.
+
+1. Read or provide a frequency × time intensity array.
+2. For targeted recovery, crop around the R1/paper locator; optionally average frequency or time bins.
+3. Standardize intensities using the global mean and standard deviation.
+4. Construct a peakmap (frequency-local maxima above a threshold).
+5. Build GFH x and k grids; the k range is bounded by the configured DM range.
+6. Accumulate either peak counts or experimental full standardized intensity.
+7. Standardize each map cell using its estimated noise mean and variance.
+8. Rank global finite cells by CR using pyhough; default budget is 1% of map pixels (minimum three, subject to available finite cells).
+9. For targeted analysis, compare selected candidates to the two timing references and retain the largest-CR coincident candidate.
+
+### No observational data required: synthetic example
 
 ```python
-from frb_pipeline import Config, analyze_frb
+import numpy as np
+from frb_hough import Config, search_spectrum
+from frb_hough.utils import KDM_HZ, k_to_DM
+
+f = np.linspace(1.2e9, 1.7e9, 96)
+t = np.arange(0, 1, .002)
+dm = 300.
+arrival = .2 + KDM_HZ * dm * (f**-2 - f[-1]**-2)
+dyn = np.random.default_rng(4).normal(size=(len(f), len(t)))
+dyn += 8 * np.exp(-.5 * ((t[None, :] - arrival[:, None]) / .003)**2)
+
+# The search does not receive the injected DM or arrival time.
+config = Config(dm_min=150, dm_max=600, statistic="peaks")
+result = search_spectrum(dyn, t / 86400, f, config, epoch_mjd=.4 / 86400)
+best = result["cand"][:, 0]
+print("DM:", k_to_DM(best[3]), "CR:", best[5])
+```
+
+An interactive version is in [tutorials/synthetic_frb.ipynb](tutorials/synthetic_frb.ipynb) (after merging, [open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/main/tutorials/synthetic_frb.ipynb)).
+
+All times passed into GFH are in days (MJD for real data). For real data use
+strictly increasing uniformly spaced frequencies in Hz and a finite array.
+The selected epoch must intersect the burst track in the band; a long blind
+search needs overlapping observation windows and a subsequent event-clustering
+and false-alarm calibration step. This example is not a complete survey pipeline.
+
+## FRB 121102 batch recovery
+
+Organize your data outside the repository:
+
+```text
+frb121102_lovell/
+  R1_filelist.txt
+  filterbanks/
+    ... .fil files ...
+```
+
+```bash
+frb-hough --data-dir /path/to/frb121102_lovell --catalogue-only
+frb-hough --data-dir /path/to/frb121102_lovell --limit 1 --no-plots
+frb-hough --data-dir /path/to/frb121102_lovell
+frb-hough --data-dir /path/to/frb121102_lovell --statistic intensity --output-dir results/intensity
+```
+
+Existing results are resumed by burst ID (errors are retried); use a new output
+directory or `--restart` if changing settings. The old
+`python run_all_frbs.py` entry point still works after installation.
+
+```python
+from frb_hough import Config, analyze_frb
 
 result, diagnostic = analyze_frb(
     fil_path="/path/to/burst.fil",
@@ -61,14 +105,45 @@ result, diagnostic = analyze_frb(
     config=Config(),
     return_diagnostics=True,
 )
-
-print(result)
-# diagnostic["CR"], diagnostic["hmap"], diagnostic["cand"]
 ```
 
-## Before scientific use
+Targeted recovery pairs R1 occurrences with Table 2 by chronological order;
+verify the associations before scientific use. Repeated filenames are allowed.
+The default paper reference is 1712 MHz, configurable via Config. Confirm this
+against the original filterbank metadata and catalogue definition; the author
+reports top-of-band topocentric times. The R1 offset is a pulse-start locator,
+not necessarily the same quantity as the published arrival timestamp.
 
-1. Inspect `frb_catalogue.csv` and the matching residuals; repeated filterbank filenames are legitimate distinct burst occurrences.
-2. Reproduce one known burst and compare CR/DM/arrival time with the notebook **using the same time window and epoch**.
-3. Verify the `pyhough.cand_sel` candidate-row layout used for `x0`, `k`, `CR`, `dx`, and `dk` against the installed `pyhough` version.
-4. The code is syntax-checked, **not executed on all filterbanks** in this environment.
+The crop uses the paper locator if the R1 discrepancy exceeds 0.1 s, otherwise
+R1. The reference epoch is 15% of the selected peak-time span (legacy targeted
+mode). The coincidence rule tests either R1 ±0.5 ms or paper ±43.2 ms
+(half the precision of a 6-decimal MJD), plus a 3-bin radius in x,k.
+These are configurable matching conventions, not measured timing errors.
+
+## Compare statistics
+
+```bash
+python tutorials/compare_statistics.py --trials 100 --seed 12345
+```
+
+This toy benchmark uses independent Gaussian intensity pixels and calibrates
+a separate noise-map-maximum threshold for each statistic. Count valid
+recoveries at the same nominal map-wide false-alarm probability.
+
+**Peak counting:** empirical per-time peak occupancy, independent Bernoulli
+variance approximation. **Full intensity:** sum standardized intensities,
+divide by square root of the number of contributing pixels. This uses pyhough's
+dense accumulation but does not use its exponential-noise CR or Gamma tail.
+Real filterbank correlations, RFI, bandpass and data-estimated normalization
+require empirical calibration. Neither statistic's CR is a map-wide p-value.
+
+## Tests and development
+
+```bash
+python -m pytest -ra
+python -m build
+```
+
+See [compatibility audit](docs/compatibility_audit.md) for changes and open
+science issues. The original notebook is retained as a baseline; numerical
+results should be re-run after changes before interpreting differences.
