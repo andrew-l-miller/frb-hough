@@ -15,17 +15,17 @@ statistics and grid is still required.
 
 The featured tutorial uses a real Lovell telescope observation of burst 24 (published DM 565.6 pc cm⁻³, S/N 94). Students follow the recovery from the raw filterbank through intermediate plots, equations and explicit pyhough calls, rather than running the entire pipeline as a black box. The tutorial includes a small voting demonstration to explain the Hough transform, then applies it to the observed data.
 
-In Colab, run the setup cells to check or install `frb-hough[filterbank]` and retrieve `57798_73718_J0532+3305_000027.fil` directly from the original [Lovell telescope dataset on Zenodo](https://doi.org/10.5281/zenodo.3974768) (CC BY 4.0). The notebook optionally tries HTTP byte ranges in the 4.1 GB `R1_Lovell_files.tar`, then tries streaming with automatic compression detection from two Zenodo download endpoints. If automated downloads are blocked, extract the filterbank manually from the original archive and place it in the data directory. It saves only the selected `.fil` under `frb121102_lovell/filterbanks/` and reuses it if present. Set `FRB_DATA_DIR` to use another data directory. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
+Run all notebook cells in Colab or in a local Python environment with `frb-hough[filterbank]` installed. The Colab setup installs the published package from PyPI; on a local kernel it skips installation. The data cell downloads the single filterbank from the dedicated [tutorial data release](https://github.com/andrew-l-miller/frb-hough/releases/tag/tutorial-data-v1) if `data/57798_73718_J0532+3305_000027.fil` is absent. Existing files are reused. The filterbank is an unchanged copy (the release asset is renamed only) from [Rajwade et al.'s original Lovell telescope dataset on Zenodo](https://doi.org/10.5281/zenodo.3974768), licensed CC BY 4.0. Cite the original dataset when using the data. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
 
 ## Install
 
-Use an isolated Python environment (Python 3.10+). Once the PyPI release is available, install the published package (including alpha releases) with:
+Use an isolated Python environment (Python 3.10+). Install the published package from [PyPI](https://pypi.org/project/frb-hough/) (including alpha releases):
 
 ```bash
 python -m pip install --pre 'frb-hough[filterbank]'
 ```
 
-For development or if PyPI is not yet available, install the packaged source from GitHub:
+For development, install the package in editable mode from GitHub:
 
 ```bash
 git clone https://github.com/andrew-l-miller/frb-hough.git
@@ -38,7 +38,7 @@ python -m pytest -q
 
 Use `.[filterbank]` for SIGPROC .fil/HDF5 reading with blimpy, or omit the
 extras for an array-based search. The package depends on pyhough>=0.2.5.
-The notebook skips installation when required imports already work; otherwise it tries PyPI first and GitHub if installation fails, showing pip output.
+The tutorial installs the published package from PyPI only when running in Colab. Local users install the package once in their chosen Python environment.
 
 On Intel Macs, if pip tries to build llvmlite from source, install the compiled Numba/llvmlite packages in the Conda environment first:
 
