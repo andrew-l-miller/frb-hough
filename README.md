@@ -15,7 +15,7 @@ statistics and grid is still required.
 
 The featured tutorial uses a real Lovell telescope observation of burst 24 (published DM 565.6 pc cm⁻³, S/N 94). Students follow the recovery from the raw filterbank through intermediate plots, equations and explicit pyhough calls, rather than running the entire pipeline as a black box. The tutorial includes a small voting demonstration to explain the Hough transform, then applies it to the observed data.
 
-No manual download or installation is needed for Colab: run the setup cells to install `frb-hough[filterbank]` and retrieve `57798_73718_J0532+3305_000027.fil` directly from the original [Lovell telescope dataset on Zenodo](https://doi.org/10.5281/zenodo.3974768) (CC BY 4.0). The notebook tries HTTP byte ranges in the 4.1 GB `R1_Lovell_files.tar`, then falls back to streaming if necessary. It saves only the selected `.fil` under `frb121102_lovell/filterbanks/` and reuses it if present. Set `FRB_DATA_DIR` to use another data directory. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
+In Colab, run the setup cells to check or install `frb-hough[filterbank]` and retrieve `57798_73718_J0532+3305_000027.fil` directly from the original [Lovell telescope dataset on Zenodo](https://doi.org/10.5281/zenodo.3974768) (CC BY 4.0). The notebook optionally tries HTTP byte ranges in the 4.1 GB `R1_Lovell_files.tar`, then tries streaming with automatic compression detection from two Zenodo download endpoints. If automated downloads are blocked, extract the filterbank manually from the original archive and place it in the data directory. It saves only the selected `.fil` under `frb121102_lovell/filterbanks/` and reuses it if present. Set `FRB_DATA_DIR` to use another data directory. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
 
 ## Install
 
@@ -38,7 +38,7 @@ python -m pytest -q
 
 Use `.[filterbank]` for SIGPROC .fil/HDF5 reading with blimpy, or omit the
 extras for an array-based search. The package depends on pyhough>=0.2.5.
-The Colab setup tries PyPI first and GitHub if installation fails.
+The notebook skips installation when required imports already work; otherwise it tries PyPI first and GitHub if installation fails, showing pip output.
 
 On Intel Macs, if pip tries to build llvmlite from source, install the compiled Numba/llvmlite packages in the Conda environment first:
 
