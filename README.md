@@ -1,31 +1,69 @@
 # frb-hough
 
+[![PyPI](https://img.shields.io/pypi/v/frb-hough?include_prereleases=true)](https://pypi.org/project/frb-hough/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Search for fast radio bursts (FRBs) in dynamic spectra using the Generalized
 Frequency Hough transform (GFH), with numerical accumulation provided by
 [pyhough](https://github.com/andrew-l-miller/pyhough).
 
-This project contains a targeted recovery pipeline for the published FRB 121102
-bursts, plus an array-level search that does not require catalogued burst
-parameters. It is research software; real-data validation of the updated
-statistics and grid is still required.
+FRB-Hough provides a targeted recovery pipeline for the published bursts from
+FRB 121102, and an array-level search that does not require catalogue burst
+parameters. It is alpha research software; the updated statistics and template
+grid still require real-data validation.
 
 ## Start here: recover a real FRB
 
-**[Recover FRB 121102 burst 24, step by step](tutorials/recover_frb_24.ipynb)** · [Open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/main/tutorials/recover_frb_24.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/main/tutorials/recover_frb_24.ipynb)
 
-The featured tutorial uses a real Lovell telescope observation of burst 24 (published DM 565.6 pc cm⁻³, S/N 94). Students follow the recovery from the raw filterbank through intermediate plots, equations and explicit pyhough calls, rather than running the entire pipeline as a black box. The tutorial includes a small voting demonstration to explain the Hough transform, then applies it to the observed data.
+Open [Recover FRB 121102 burst 24, step by step](tutorials/recover_frb_24.ipynb)
+in Colab and select **Runtime → Run all**. No manual installation or data
+download is required in Colab.
 
-Run all notebook cells in Colab or in a local Python environment with `frb-hough[filterbank]` installed. The Colab setup installs the published package from PyPI; on a local kernel it skips installation. The data cell downloads the single filterbank from the dedicated [tutorial data release](https://github.com/andrew-l-miller/frb-hough/releases/tag/tutorial-data-v1) if `data/57798_73718_J0532+3305_000027.fil` is absent. Existing files are reused. The filterbank is an unchanged copy (the release asset is renamed only) from [Rajwade et al.'s original Lovell telescope dataset on Zenodo](https://doi.org/10.5281/zenodo.3974768), licensed CC BY 4.0. Cite the original dataset when using the data. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
+The tutorial uses a real observation from the Lovell telescope (published DM:
+565.6 pc cm⁻³; S/N: 94). Follow the recovery from the raw filterbank to the
+Hough map, critical ratio, recovered DM and arrival time, and dedispersed pulse.
+Each step explains the mathematics and shows the actual pyhough function calls.
+
+- **Colab:** installs the FRB-Hough package from PyPI automatically.
+- **Local Jupyter or VS Code:** install the package once in your selected kernel
+  (see below), then run the same notebook. It does not change your environment.
+- **Data:** on the first run, downloads the [157.5 MB filterbank](https://github.com/andrew-l-miller/frb-hough/releases/download/tutorial-data-v1/frb121102-burst24.fil)
+  into `data/57798_73718_J0532+3305_000027.fil` relative to the working
+  directory. Subsequent runs reuse the file. There is no need to download
+  the full 4.1 GB archive.
+
+The filterbank is redistributed unchanged (only the asset name is changed)
+from [Rajwade et al.'s original Lovell telescope dataset](https://doi.org/10.5281/zenodo.3974768),
+licensed CC BY 4.0. Please cite the original dataset when using the data.
+
+This tutorial is a targeted recovery of a known burst, not a blind search or a
+calibrated sensitivity measurement.
 
 ## Install
 
-Use an isolated Python environment (Python 3.10+). Install the published package from [PyPI](https://pypi.org/project/frb-hough/) (including alpha releases):
+Use an isolated Python environment (Python 3.10+). For the tutorial and real
+SIGPROC filterbank/HDF5 files, install from [PyPI](https://pypi.org/project/frb-hough/):
 
 ```bash
 python -m pip install --pre 'frb-hough[filterbank]'
 ```
 
-For development, install the package in editable mode from GitHub:
+The `--pre` flag allows the current alpha releases. The `filterbank` extra
+installs blimpy. If you only need array-based searches, use
+`python -m pip install --pre frb-hough` instead. FRB-Hough depends on
+pyhough>=0.2.5.
+
+For local notebooks, install and register the kernel if necessary:
+
+```bash
+python -m pip install ipykernel
+python -m ipykernel install --user --name frb-hough --display-name 'Python (frb-hough)'
+```
+
+Select this kernel in Jupyter or VS Code.
+
+### Development installation
 
 ```bash
 git clone https://github.com/andrew-l-miller/frb-hough.git
@@ -36,23 +74,13 @@ python -m pip install -e '.[filterbank,test]'
 python -m pytest -q
 ```
 
-Use `.[filterbank]` for SIGPROC .fil/HDF5 reading with blimpy, or omit the
-extras for an array-based search. The package depends on pyhough>=0.2.5.
-The tutorial installs the published package from PyPI only when running in Colab. Local users install the package once in their chosen Python environment.
-
-On Intel Macs, if pip tries to build llvmlite from source, install the compiled Numba/llvmlite packages in the Conda environment first:
+On Intel Macs, if pip tries to build llvmlite from source, install the compiled
+Numba/llvmlite packages in the Conda environment first:
 
 ```bash
 conda install numba llvmlite -y
 python -m pip install --only-binary=llvmlite -e '.[filterbank,test]'
 python -m pip check
-```
-
-To choose this environment as an existing Jupyter application's kernel, install `ipykernel` in the environment and register it:
-
-```bash
-python -m pip install ipykernel
-python -m ipykernel install --user --name frb-hough --display-name 'Python (frb-hough)'
 ```
 
 ## How the search works
@@ -121,7 +149,9 @@ and false-alarm calibration step. This example is not a complete survey pipeline
 
 ## FRB 121102 batch recovery
 
-Organize your data outside the repository:
+Unlike the tutorial, the batch pipeline needs the full [original Zenodo dataset](https://doi.org/10.5281/zenodo.3974768).
+Download `R1_filelist.txt` and `R1_Lovell_files.tar` (4.1 GB), extract the
+filterbank files, and organize them outside the repository:
 
 ```text
 frb121102_lovell/
@@ -129,6 +159,11 @@ frb121102_lovell/
   filterbanks/
     ... .fil files ...
 ```
+
+The CLI reads headers for all filterbanks listed in `R1_filelist.txt` to build
+the catalogue before analysing individual bursts. Even `--catalogue-only` and
+`--limit 1` therefore require all listed filterbanks. The latter processes only
+the first remaining catalogue entry, not necessarily burst 24.
 
 ```bash
 frb-hough --data-dir /path/to/frb121102_lovell --catalogue-only
@@ -186,6 +221,7 @@ python -m pytest -ra
 python -m build
 ```
 
-See [compatibility audit](docs/compatibility_audit.md) for changes and open
-science issues. The original notebook is retained as a baseline; numerical
+For maintainers, see [RELEASING.md](RELEASING.md) for the automated GitHub
+Actions and PyPI release workflow. For software and scientific limitations,
+see the [compatibility audit](docs/compatibility_audit.md). The original notebook is retained as a baseline; numerical
 results should be re-run after changes before interpreting differences.
