@@ -9,19 +9,45 @@ bursts, plus an array-level search that does not require catalogued burst
 parameters. It is research software; real-data validation of the updated
 statistics and grid is still required.
 
+## Start here: recover a real FRB
+
+**[Recover FRB 121102 burst 24, step by step](tutorials/recover_frb_24.ipynb)** · [Open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/audit-and-package/tutorials/recover_frb_24.ipynb)
+
+The featured tutorial uses a real Lovell telescope observation of burst 24 (published DM 565.6 pc cm⁻³, S/N 94). Students follow the recovery from the raw filterbank through intermediate plots, equations and explicit pyhough calls, rather than running the entire pipeline as a black box. The tutorial includes a small voting demonstration to explain the Hough transform, then applies it to the observed data.
+
+The observation file is not included in the repository. Obtain `57798_73718_J0532+3305_000027.fil` and place it under `filterbanks/` in your data directory. Set `FRB_DATA_DIR` to that directory or edit the notebook's data path. Colab users also need to provide the observation and install the development branch before running the notebook. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
+
 ## Install
 
-Clone the repository and install it in your Python environment (Python 3.10+):
+The package and tutorial currently live on the `audit-and-package` development branch. Use an isolated Python environment (Python 3.10+):
 
 ```bash
-git clone https://github.com/andrew-l-miller/frb-hough.git
+git clone --branch audit-and-package https://github.com/andrew-l-miller/frb-hough.git
 cd frb-hough
+conda create -n frb-hough python=3.12 -y
+conda activate frb-hough
 python -m pip install -e '.[filterbank,test]'
+python -m pytest -q
 ```
 
 Use `.[filterbank]` for SIGPROC .fil/HDF5 reading with blimpy, or omit the
 extras for an array-based search. The package depends on pyhough>=0.2.5.
 PyPI publication of frb-hough is not yet assumed.
+
+On Intel Macs, if pip tries to build llvmlite from source, install the compiled Numba/llvmlite packages in the Conda environment first:
+
+```bash
+conda install numba llvmlite -y
+python -m pip install --only-binary=llvmlite -e '.[filterbank,test]'
+python -m pip check
+```
+
+To choose this environment as an existing Jupyter application's kernel, install `ipykernel` in the environment and register it:
+
+```bash
+python -m pip install ipykernel
+python -m ipykernel install --user --name frb-hough --display-name 'Python (frb-hough)'
+```
 
 ## How the search works
 
@@ -43,7 +69,24 @@ GFH accumulates along these straight tracks using a nonuniform x grid.
 8. Rank global finite cells by CR using pyhough; default budget is 1% of map pixels (minimum three, subject to available finite cells).
 9. For targeted analysis, compare selected candidates to the two timing references and retain the largest-CR coincident candidate.
 
-### No observational data required: synthetic example
+### Follow the actual numerical functions
+
+| Stage | Function used in the burst-24 tutorial |
+| --- | --- |
+| Load observed filterbank | `blimpy.waterfall.Waterfall` |
+| Select local maxima | `pyhough.pm.make_peakmap_from_spectrogram` |
+| Set up the Hough grid | `pyhough.gfh.make_hm_job_struct` |
+| Accumulate peak counts | `pyhough.gfh.LongT_GENERALIZED_fasthough_nonuni` |
+| Estimate per-time peak probability | `pyhough.pm.calc_p0_empirical` |
+| Expected noise counts and variance | `pyhough.gfh.FAST_vary_p0_hfdf_compute_mu_sigma_nonuni_grids` |
+| Compute the critical ratio | `pyhough.cand_sel.critical_ratio` |
+| Rank candidate templates | `pyhough.cand_sel.select_cands_global` |
+
+The notebook then converts candidate coordinates back into DM and arrival time, redraws the Hough cells in physical coordinates, compares the candidate against the two catalogue timing conventions, overlays the recovered track on the observed data, and dedisperses using the recovered DM.
+
+### No observational data required: numerical smoke test
+
+The example below is only a functional check of the array-level interface, not a realistic FRB sensitivity study.
 
 ```python
 import numpy as np
@@ -63,8 +106,6 @@ result = search_spectrum(dyn, t / 86400, f, config, epoch_mjd=.4 / 86400)
 best = result["cand"][:, 0]
 print("DM:", k_to_DM(best[3]), "CR:", best[5])
 ```
-
-An interactive version is in [tutorials/synthetic_frb.ipynb](tutorials/synthetic_frb.ipynb) (after merging, [open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/main/tutorials/synthetic_frb.ipynb)).
 
 All times passed into GFH are in days (MJD for real data). For real data use
 strictly increasing uniformly spaced frequencies in Hz and a finite array.
@@ -128,6 +169,9 @@ divide by square root of the number of contributing pixels. This uses pyhough's
 dense accumulation but does not use its exponential-noise CR or Gamma tail.
 Real filterbank correlations, RFI, bandpass and data-estimated normalization
 require empirical calibration. Neither statistic's CR is a map-wide p-value.
+Sensitivity comparisons are deferred until realistic simulated pulses (e.g.
+[simpulse](https://github.com/kmsmith137/simpulse)) or injections into real
+filterbank noise are available.
 
 ## Tests and development
 
