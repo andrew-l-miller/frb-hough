@@ -1,0 +1,31 @@
+# Observational data
+*.fil
+*.fits
+*.h5
+*.hdf5
+*.npy
+*.npz
+filterbanks/
+data/
+
+# Generated results
+results/
+plots/
+*.pdf
+*.pptx
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
