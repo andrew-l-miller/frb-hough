@@ -40,6 +40,16 @@ licensed CC BY 4.0. Please cite the original dataset when using the data.
 This tutorial is a targeted recovery of a known burst, not a blind search or a
 calibrated sensitivity measurement.
 
+## Simulate and recover an injected FRB
+
+The [simulation and recovery notebook](tutorials/simulate_and_recover_frb.ipynb)
+validates ideal radio-detector noise, selects a chirp-limited FFT resolution,
+injects a dispersed pulse using [Simpulse](https://github.com/kmsmith137/simpulse),
+and runs the same array-level GFH search used for real data. No filterbank
+download is needed. Start with the [student installation guide](docs/install_simpulse.md),
+then see [simulation conventions and sensitivity studies](docs/simulation.md)
+for the noise and injection models and their limitations.
+
 ## Install
 
 Use an isolated Python environment (Python 3.10+). For the tutorial and real
