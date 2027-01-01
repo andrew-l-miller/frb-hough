@@ -11,18 +11,18 @@ statistics and grid is still required.
 
 ## Start here: recover a real FRB
 
-**[Recover FRB 121102 burst 24, step by step](tutorials/recover_frb_24.ipynb)** · [Open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/audit-and-package/tutorials/recover_frb_24.ipynb)
+**[Recover FRB 121102 burst 24, step by step](tutorials/recover_frb_24.ipynb)** · [Open in Colab](https://colab.research.google.com/github/andrew-l-miller/frb-hough/blob/main/tutorials/recover_frb_24.ipynb)
 
 The featured tutorial uses a real Lovell telescope observation of burst 24 (published DM 565.6 pc cm⁻³, S/N 94). Students follow the recovery from the raw filterbank through intermediate plots, equations and explicit pyhough calls, rather than running the entire pipeline as a black box. The tutorial includes a small voting demonstration to explain the Hough transform, then applies it to the observed data.
 
-The observation file is not included in the repository. Obtain `57798_73718_J0532+3305_000027.fil` and place it under `filterbanks/` in your data directory. Set `FRB_DATA_DIR` to that directory or edit the notebook's data path. Colab users also need to provide the observation and install the development branch before running the notebook. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
+The observation file is not included in the repository. Obtain `57798_73718_J0532+3305_000027.fil` and place it under `filterbanks/` in your data directory. Set `FRB_DATA_DIR` to that directory or edit the notebook's data path. Colab users also need to provide the observation and install the package before running the notebook. This is targeted recovery using a known burst locator, not a blind search or calibrated sensitivity measurement.
 
 ## Install
 
 The package and tutorial currently live on the `audit-and-package` development branch. Use an isolated Python environment (Python 3.10+):
 
 ```bash
-git clone --branch audit-and-package https://github.com/andrew-l-miller/frb-hough.git
+git clone https://github.com/andrew-l-miller/frb-hough.git
 cd frb-hough
 conda create -n frb-hough python=3.12 -y
 conda activate frb-hough
